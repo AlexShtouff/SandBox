@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ITM to WGS84 Converter</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-gray-100">
+    <div class="w-full max-w-4xl bg-white rounded-none md:rounded-xl shadow-lg overflow-hidden my-0 md:my-4">
+        <div class="md:flex">
+            <div class="md:w-1/2 p-4 md:p-6">
+                <h1 class="text-2xl md:text-3xl font-bold text-gray-800 mb-6 text-center">Coordinate Converter</h1>
+
+                <div class="relative inline-block text-left w-full mb-6">
+                    <div>
+                        <button type="button"
+                            class="inline-flex justify-center w-full rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                            id="options-menu" aria-haspopup="true" aria-expanded="true">
+                            Select Mode
+                            <svg class="-mr-1 ml-2 h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
+                                fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd"
+                                    d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                                    clip-rule="evenodd"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <div id="mode-dropdown"
+                        class="origin-top-right absolute right-0 mt-2 w-56 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 hidden z-10">
+                        <div class="py-1" role="menu" aria-orientation="vertical" aria-labelledby="options-menu">
+                            <a href="#" id="menu-manual-input"
+                                class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                                role="menuitem">Manual Input</a>
+                            <a href="#" id="menu-csv-upload"
+                                class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                                role="menuitem">CSV Upload</a>
+                            <a href="#" id="menu-static-data"
+                                class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                                role="menuitem">Static measurements</a>
+                            <a href="#" id="menu-control-point"
+                                class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                                role="menuitem">📋 Control Point Form</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center mb-6">
+                    <button id="my-points-btn"
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded">
+                        My Points
+                    </button>
+                </div>
+                <div id="compass-setup-container" class="p-4 text-center">
+					<button id="activate-compass-btn" 
+							class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg transition-all">
+						📍 Включить навигацию
+					</button>
+					<p id="compass-status" class="text-sm text-gray-500 mt-2">Требуется доступ к датчикам движения</p>
+				</div>
+				<!-- Manual Input Interface -->
+                <div id="manual-input-interface" class="interface-section">
+                    <div class="mb-4">
+                        <label for="easting" class="block text-sm font-medium text-gray-700">Easting (ITM):</label>
+                        <input type="number" id="easting" placeholder="e.g., 180000"
+                            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <div class="mb-4">
+                        <label for="northing" class="block text-sm font-medium text-gray-700">Northing (ITM):</label>
+                        <input type="number" id="northing" placeholder="e.g., 600000"
+                            class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <button id="convert-btn"
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-300">
+                        Convert
+                    </button>
+                    <p id="error-message" class="text-red-600 text-sm mt-2 text-center"></p>
+                    <div class="mt-6">
+                        <h2 class="text-xl font-semibold text-gray-800 mb-3">Converted WGS84 Coordinates:</h2>
+                        <div id="lat-result-box" class="result-box mt-4 p-4 rounded-lg shadow-inner flex-grow">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-medium text-gray-500">Latitude (WGS84):</span>
+                                <span id="latitude-result" class="result-value text-lg text-gray-900">-</span>
+                            </div>
+                        </div>
+                        <div id="lon-result-box" class="result-box mt-2 p-4 rounded-lg shadow-inner flex-grow">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-medium text-gray-500">Longitude (WGS84):</span>
+                                <span id="longitude-result" class="result-value text-lg text-gray-900">-</span>
+                            </div>
+                        </div>
+                        <div id="manual-actions-container" class="flex justify-around mt-4 space-x-2">
+                        </div>
+                        <div class="text-center mt-4">
+                            <button id="add-point-btn" class="w-full md:w-auto bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-6 rounded-lg transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-purple-300" style="display: none;">
+                                Add Point to List
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <!-- CSV Upload Interface -->
+                <div id="csv-upload-interface" class="interface-section hidden">
+                    <div class="mb-4">
+                        <label for="csv-upload" class="block text-sm font-medium text-gray-700">Upload CSV File:</label>
+                        <input type="file" id="csv-upload" accept=".csv"
+                            class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    </div>
+                    <div id="csv-column-selection" class="mb-4 space-y-4">
+                        <div>
+                            <label for="point-name-column" class="block text-sm font-medium text-gray-700">Select Point
+                                Name Column:</label>
+                            <select id="point-name-column"
+                                class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            </select>
+                        </div>
+                        <div>
+                            <label for="easting-column" class="block text-sm font-medium text-gray-700">Select Easting
+                                Column:</label>
+                            <select id="easting-column"
+                                class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            </select>
+                        </div>
+                        <div>
+                            <label for="northing-column" class="block text-sm font-medium text-gray-700">Select Northing
+                                Column:</label>
+                            <select id="northing-column"
+                                class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            </select>
+                        </div>
+                    </div>
+                    <button id="process-csv-btn"
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-300">
+                        Process CSV
+                    </button>
+                    <p id="csv-error-message" class="text-red-600 text-sm mt-2 text-center"></p>
+                    <div id="csv-results-section" class="mt-6" style="display: none;">
+                        <h2 class="text-xl font-semibold text-gray-800 mb-3">CSV Conversion Results:</h2>
+                        <div class="csv-table-container">
+                            <table class="csv-table">
+                                <thead>
+                                    <tr>
+                                        <th>Point Name</th>
+                                        <th>Original Easting</th>
+                                        <th>Original Northing</th>
+                                        <th>Converted Latitude</th>
+                                        <th>Converted Longitude</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="csv-results-body">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <!-- Static Data Interface -->
+                <div id="static-data-interface" class="interface-section hidden">
+                    <h2 class="text-xl font-bold text-gray-800 mb-6 text-center">Static measurements</h2>
+                    <!-- Device Toggle -->
+                    <div class="flex justify-center mb-8">
+                        <legend class="px-2 text-sm font-semibold text-indigo-600 bg-white rounded">Choose receiver type
+                        </legend>
+                        <div class="bg-gray-200 p-1 rounded-lg inline-flex shadow-inner">
+                            <label class="device-toggle cursor-pointer">
+                                <input type="radio" name="device" value="topcon" class="hidden" checked>
+                                <div class="px-6 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-gray-900">
+                                    Topcon</div>
+                            </label>
+                            <label class="device-toggle cursor-pointer">
+                                <input type="radio" name="device" value="trimble" class="hidden">
+                                <div class="px-6 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-gray-900">
+                                    Trimble</div>
+                            </label>
+
+                        </div>
+                    </div>
+                    <fieldset class="border border-gray-300 rounded-lg p-5 mb-6 bg-white shadow-sm">
+                        <legend class="px-2 text-sm font-semibold text-indigo-600 bg-white rounded">Point Metadata
+                        </legend>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+							<input type="text" id="surveyor-name" placeholder="Surveyor Name"
+								class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 col-span-1 md:col-span-2">
+                            <input type="text" id="antenna-num" placeholder="Antenna Number" 
+								class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 col-span-1 md:col-span-2">
+							<input type="text" id="receiver-num" placeholder="Receiver #" 
+								class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 col-span-1 md:col-span-2">
+							<input type="text" id="point-name" placeholder="Point Name"
+								class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 col-span-1 md:col-span-2">
+							<input type="text" id="receiver-point" placeholder="Point Name in Receiver"
+                                class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 col-span-1 md:col-span-2">
+							<input type="text" id="measurement-num" placeholder="Maaraha #"
+								class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 col-span-1 md:col-span-2">
+                            <div>
+								<label for="survey-date" class="block text-sm font-medium text-gray-700">Start Date:</label>
+								<input type="date" id="measurement-date"
+									class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+							</div>
+							<div>
+								<label for="start-time" class="block text-sm font-medium text-gray-700">Start Time:</label>
+								<input type="time" id="start-time"
+									class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+								<!-- <label for="end-time" class="block text-sm font-medium text-gray-700">End Time:</label>
+								//<input type="time" id="end-time" 
+									//class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+								-->
+							</div>
+                        </div>
+                    </fieldset>
+                    <!-- Height Frame -->
+                    <fieldset class="border border-gray-300 rounded-lg p-5 mb-6 bg-white shadow-sm">
+                        <legend class="px-2 text-sm font-semibold text-indigo-600 bg-white rounded">Height (measured)
+                        </legend>
+                        <!-- Antenna Inputs -->
+                        <div class="mb-5">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Antenna</label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <input type="number" id="ant-height-1" step="0.001" placeholder="Measure 1 (in meters)"
+                                    class="block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                                <input type="number" id="ant-height-2" step="0.001" placeholder="Measure 2 (in meters)"
+                                    class="block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                            </div>
+                        </div>
+                        <!-- Pahit Input -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Pahit</label>
+                            <input type="number" id="pahit-height" step="0.001" placeholder="Pahit Height (in meters)"
+                                class="block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        </div>
+                    </fieldset>
+                    <!-- Action Button -->
+                    <div class="mt-6 text-center">
+                        <button type="button" id="calc-height-btn"
+                            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-lg transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-indigo-300">
+                            Calculate Height
+                        </button>
+                    </div>
+                    <!-- Height Results -->
+                    <fieldset class="border border-gray-300 rounded-lg p-5 mb-6 bg-white shadow-sm">
+                        <legend class="px-2 text-sm font-semibold text-indigo-600 bg-white rounded">Height (calculated)
+                        </legend>
+                        <div id="height-results" class="mt-6 hidden">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="bg-blue-50 p-3 rounded-lg border border-blue-200">
+                                    <div class="text-xs text-blue-600 font-semibold uppercase tracking-wide">Antenna
+                                        (vertical)</div>
+                                    <div id="res-va" class="text-lg font-mono font-bold text-gray-800"></div>
+                                </div>
+                                <div class="bg-blue-50 p-3 rounded-lg border border-blue-200">
+                                    <div class="text-xs text-blue-600 font-semibold uppercase tracking-wide">Pahit
+                                        (vertical)</div>
+                                    <div id="res-vp" class="text-lg font-mono font-bold text-gray-800"></div>
+                                </div>
+                                <div id="diff-box"
+                                    class="bg-gray-50 p-3 rounded-lg border border-gray-200 transition-colors duration-300">
+                                    <div class="text-xs text-gray-600 font-semibold uppercase tracking-wide">Difference
+                                    </div>
+                                    <div id="res-diff" class="text-lg font-mono font-bold text-gray-800"></div>
+                                </div>
+                                <div class="bg-green-50 p-3 rounded-lg border border-green-200">
+                                    <div class="text-xs text-green-600 font-semibold uppercase tracking-wide">Average
+                                        Height</div>
+                                    <div id="res-avg" class="text-lg font-mono font-bold text-green-800"></div>
+                                </div>
+                            </div>
+                            <p id="height-error" class="text-red-500 text-sm mt-2 text-center"></p>
+                        </div>
+                    </fieldset>
+                    <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 mb-6">
+						<h3 class="text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wide">Measurement Stop</h3>
+						<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+							<div>
+								<label for="end-date" class="block text-sm font-medium text-gray-700">End Date:</label>
+								<input type="date" id="end-date"
+									class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+							</div>
+							<div>
+								<label for="end-time" class="block text-sm font-medium text-gray-700">End Time:</label>
+								<input type="time" id="end-time"
+									class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+							</div>
+						</div>
+					</div>
+					<div class="text-center mb-10">
+                        <button id="save-height-btn"
+                            class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg transition-transform transform hover:scale-105">
+                            Save
+                        </button>
+                        <p id="save-error" class="text-red-600 text-sm mt-2"></p>
+                    </div>
+
+                </div>
+
+                <!-- ═══════════════════════════════════════════════════════════
+                     Control Point Description Form (דף תיאור נקודת בקרה)
+                     ═══════════════════════════════════════════════════════════ -->
+                <div id="control-point-interface" class="interface-section hidden" dir="rtl">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 text-center">דף תיאור נקודת בקרה</h2>
+
+                    <!-- Step progress bar -->
+                    <div class="flex rounded-lg overflow-hidden border border-gray-200 mb-5 text-xs font-semibold" id="cp-step-tabs">
+                        <div class="cp-step-tab flex-1 py-2 text-center bg-indigo-600 text-white cursor-pointer" data-step="1">1 זיהוי</div>
+                        <div class="cp-step-tab flex-1 py-2 text-center bg-white text-gray-400 cursor-pointer border-r border-gray-200" data-step="2">2 קואורד׳</div>
+                        <div class="cp-step-tab flex-1 py-2 text-center bg-white text-gray-400 cursor-pointer border-r border-gray-200" data-step="3">3 סימן</div>
+                        <div class="cp-step-tab flex-1 py-2 text-center bg-white text-gray-400 cursor-pointer border-r border-gray-200" data-step="4">4 מיקום</div>
+                        <div class="cp-step-tab flex-1 py-2 text-center bg-white text-gray-400 cursor-pointer border-r border-gray-200" data-step="5">5 תמונות</div>
+                        <div class="cp-step-tab flex-1 py-2 text-center bg-white text-gray-400 cursor-pointer border-r border-gray-200" data-step="6">6 סיכום</div>
+                    </div>
+
+                    <!-- Step 1: Identification -->
+                    <div id="cp-step-1" class="cp-step-panel">
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">שם נקודה <span class="text-red-500">*</span></label>
+                            <input type="text" id="cp-name" placeholder="למשל: TLV-0312" class="input-field">
+                            <p class="text-red-500 text-xs mt-1 hidden" id="cp-err-name">יש להזין שם נקודה</p>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">כתובת</label>
+                            <input type="text" id="cp-address" placeholder="כתובת מדויקת של מיקום הנקודה" class="input-field">
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">תאריך <span class="text-red-500">*</span></label>
+                            <input type="date" id="cp-date" class="input-field">
+                            <p class="text-red-500 text-xs mt-1 hidden" id="cp-err-date">יש לבחור תאריך</p>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">שם המודד ומספר הרישיון</label>
+                            <input type="text" id="cp-surveyor" placeholder="שם מלא ומס׳ רישיון" class="input-field">
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Coordinates -->
+                    <div id="cp-step-2" class="cp-step-panel hidden">
+                        <p class="text-sm text-gray-500 mb-4">הזן ערכים מעוגלים למטר הקרוב</p>
+                        <div class="grid grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">ציר Y <span class="text-red-500">*</span></label>
+                                <input type="number" id="cp-y" placeholder="3600000" step="1" class="input-field" style="direction:ltr">
+                                <p class="text-red-500 text-xs mt-1 hidden" id="cp-err-y">יש להזין ערך Y</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">ציר X <span class="text-red-500">*</span></label>
+                                <input type="number" id="cp-x" placeholder="650000" step="1" class="input-field" style="direction:ltr">
+                                <p class="text-red-500 text-xs mt-1 hidden" id="cp-err-x">יש להזין ערך X</p>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">פרטים נוספים</label>
+                            <textarea id="cp-details" rows="3" placeholder="הערות, מידע שדה..." class="input-field"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Sign/Marker -->
+                    <div id="cp-step-3" class="cp-step-panel hidden">
+                        <div class="grid grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">סוג סימן <span class="text-red-500">*</span></label>
+                                <select id="cp-sign-type" class="input-field">
+                                    <option value="">-- בחר --</option>
+                                    <option value="BL">בורג</option><option value="AI">ברזל זוית</option>
+                                    <option value="RI">ברזל עגול</option><option value="גליל נחושת/פליז">גליל נחושת/פליז</option>
+                                    <option value="HK">חקיק</option><option value="מסמר פלדה">מסמר פלדה</option>
+                                    <option value="מסמר ייעודי">מסמר ייעודי</option><option value="סך בקצה צינור">סך בקצה צינור</option>
+                                    <option value="CU">סך כותנה</option><option value="BT">סך/בורג קמור</option>
+                                    <option value="פטריית איזון">פטריית איזון</option><option value="פטריית טריג">פטריית טריג</option>
+                                    <option value="AG">תחתית אנטנה של GNSS</option><option value="אחר">אחר</option>
+                                </select>
+                                <p class="text-red-500 text-xs mt-1 hidden" id="cp-err-sign-type">יש לבחור סוג סימן</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">הדגשת מרכז הנקודה</label>
+                                <select id="cp-sign-center" class="input-field">
+                                    <option value="">-- בחר --</option>
+                                    <option value="pnt">חקיק בצורת נקודה</option>
+                                    <option value="cross">חקיק בצורת צלב</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">גובה הסימן מעל הקרקע (מטרים)</label>
+                            <input type="number" id="cp-sign-height" placeholder="0.00" step="0.01" min="0" class="input-field" style="direction:ltr">
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">תיאור מילולי לאופן בניית הנקודה</label>
+                            <textarea id="cp-sign-desc" rows="3" placeholder="תאר כיצד בנויה הנקודה..." class="input-field"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Location -->
+                    <div id="cp-step-4" class="cp-step-panel hidden">
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">מקום בניית הנקודה</label>
+                            <select id="cp-site" class="input-field">
+                                <option value="">-- בחר --</option>
+                                <option value="UN">אוניברסיטה</option><option value="OL">אי תנועה</option>
+                                <option value="ארון חשמל">ארון חשמל</option><option value="ארון טלפון">ארון טלפון</option>
+                                <option value="אתר דתי">אתר דתי</option><option value="אתר היסטורי">אתר היסטורי</option>
+                                <option value="BH">בית חולים</option><option value="HO">בית מלון</option>
+                                <option value="WP">בריכת מים</option><option value="גינה">גינה</option>
+                                <option value="GE">גשר</option><option value="RU">חורבה</option>
+                                <option value="HN">חניון</option><option value="KV">כביש</option>
+                                <option value="RN">כיכר</option><option value="HS">מבנה</option>
+                                <option value="מבנה חינוך">מבנה חינוך</option><option value="MC">מבנה ציבורי</option>
+                                <option value="מבנה רפואה">מבנה רפואה</option><option value="מגדל מים">מגדל מים</option>
+                                <option value="OR">מגדלור</option><option value="MD">מדרכה</option>
+                                <option value="מחצבה">מחצבה</option><option value="ME">מכבי אש</option>
+                                <option value="BE">מכון שאיבה</option><option value="מעביר מים (גשרון)">מעביר מים (גשרון)</option>
+                                <option value="מפעל">מפעל</option><option value="MK">מקלט</option>
+                                <option value="NA">נמל</option><option value="SL">סילו</option>
+                                <option value="PR">רציף</option><option value="שוחת ביוב">שוחת ביוב</option>
+                                <option value="שוחת חשמל">שוחת חשמל</option><option value="שוחת טלפון">שוחת טלפון</option>
+                                <option value="TD">תחנת דלק</option><option value="TH">תחנת חשמל</option>
+                                <option value="PS">תחנת משטרה</option><option value="TR">תחנת רכבת</option>
+                                <option value="אחר">אחר</option>
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">התשתית (מקום הסימן)</label>
+                            <select id="cp-surface" class="input-field">
+                                <option value="">-- בחר --</option>
+                                <option value="אדמה">אדמה</option><option value="AF">אספלט</option>
+                                <option value="BT">בטון</option><option value="ES">בין אבני שפה</option>
+                                <option value="MR">בין אבנים משתלבות</option><option value="גדר אבן">גדר אבן</option>
+                                <option value="גדר בטון">גדר בטון</option><option value="חול">חול</option>
+                                <option value="KK">כורכר</option><option value="מסגרת שוחה">מסגרת שוחה</option>
+                                <option value="RM">סלע</option><option value="עמוד בטון">עמוד בטון</option>
+                                <option value="BW">קיר</option><option value="אחר">אחר</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Step 5: Photos -->
+                    <div id="cp-step-5" class="cp-step-panel hidden">
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">תצלום סימן הנקודה (ראשית)</label>
+                            <input type="file" id="cp-photo-main" accept="image/*"
+                                class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700">
+                            <div id="cp-thumb-main" class="flex flex-wrap gap-2 mt-2"></div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">צילומי סביבת הנקודה (עד 4)</label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div><label class="text-xs text-gray-500">תמונה 1</label>
+                                    <input type="file" id="cp-photo-env1" accept="image/*" class="block w-full text-xs text-gray-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-gray-100">
+                                    <div id="cp-thumb-env1" class="flex flex-wrap gap-1 mt-1"></div></div>
+                                <div><label class="text-xs text-gray-500">תמונה 2</label>
+                                    <input type="file" id="cp-photo-env2" accept="image/*" class="block w-full text-xs text-gray-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-gray-100">
+                                    <div id="cp-thumb-env2" class="flex flex-wrap gap-1 mt-1"></div></div>
+                                <div><label class="text-xs text-gray-500">תמונה 3</label>
+                                    <input type="file" id="cp-photo-env3" accept="image/*" class="block w-full text-xs text-gray-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-gray-100">
+                                    <div id="cp-thumb-env3" class="flex flex-wrap gap-1 mt-1"></div></div>
+                                <div><label class="text-xs text-gray-500">תמונה 4</label>
+                                    <input type="file" id="cp-photo-env4" accept="image/*" class="block w-full text-xs text-gray-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-gray-100">
+                                    <div id="cp-thumb-env4" class="flex flex-wrap gap-1 mt-1"></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 6: Summary -->
+                    <div id="cp-step-6" class="cp-step-panel hidden">
+                        <p class="text-sm text-gray-500 mb-4">בדוק את הפרטים לפני ייצוא הקובץ.</p>
+                        <div id="cp-summary-grid" class="grid grid-cols-2 gap-2 mb-4 text-sm"></div>
+                        <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-3 text-xs text-indigo-700">
+                            📄 הקובץ יכיל את כל הנתונים שהוזנו. תמונות שהועלו ייכללו בקובץ Word.
+                        </div>
+                    </div>
+
+                    <!-- Navigation -->
+                    <div class="flex justify-between mt-5 gap-3">
+                        <button id="cp-btn-back" onclick="cpNavigate(-1)"
+                            class="flex-1 bg-white border border-gray-300 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-50"
+                            disabled>→ חזור</button>
+                        <button id="cp-btn-next" onclick="cpNavigate(1)"
+                            class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg">המשך ←</button>
+                        <button id="cp-btn-export" onclick="cpExportDocx()"
+                            class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg hidden">⬇ ייצא Word</button>
+                    </div>
+                </div>
+
+            </div>
+			<div
+                class="md:w-1/2 p-4 md:p-6 bg-gray-50 border-t md:border-t-0 md:border-l border-gray-200 flex flex-col">
+                <div id="my-points-section" class="flex-grow hidden">
+                    <h2 class="text-2xl font-semibold text-gray-800 mb-4 text-center">My Points</h2>
+                    <div class="text-center mb-4">
+                        <div class="text-sm text-gray-600">
+                            My Location: <span id="my-lat">...</span>, <span id="my-lon">...</span>
+                        </div>
+                    </div>
+                    <div id="my-points-container" class="space-y-4">
+                    </div>
+                </div>
+                <div id="about-section" class="bg-gray-50 rounded-b-xl mt-auto">
+                    <h3 class="font-semibold text-gray-700">About the Coordinate Systems</h3>
+                    <p class="mt-2 text-sm text-gray-600">
+                        <strong>IG05 / IG12 (ITM):</strong> The Israeli Transverse Mercator (ITM) grid is the standard
+                        coordinate system for Israel, based on the GRS80 ellipsoid.
+                        <br><br>
+                        <strong>WGS84:</strong> The World Geodetic System 1984 is the global standard used by GPS
+                        systems for latitude and longitude coordinates. For most applications, WGS84 and GRS80 are
+                        functionally identical.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+	<template id="point-card-template">
+		<div class="point-card bg-white rounded-xl shadow-md border border-gray-100 p-4 mb-4 relative">
+			<button class="delete-point-btn absolute top-2 right-2 text-red-400 hover:text-red-600 p-2">
+				🗑️
+			</button>
+
+			<div class="mb-2">
+				<h3 class="point-name font-bold text-gray-900 text-lg"></h3>
+				<p class="point-date text-xs text-gray-500"></p>
+			</div>
+
+			<div class="grid grid-cols-2 gap-2 text-sm bg-gray-50 p-2 rounded mb-3">
+				<div><span class="text-gray-500">Lat:</span> <span class="point-lat font-mono"></span></div>
+				<div><span class="text-gray-500">Lon:</span> <span class="point-lon font-mono"></span></div>
+			</div>
+
+			<div class="distance-row-container flex justify-between items-center bg-blue-50 p-3 rounded-lg">
+				<div class="text-blue-700 font-bold">
+					Distance: <span class="point-distance">0 m</span>
+				</div>
+				<div class="direction-arrow text-2xl text-blue-600">↑</div>
+			</div>
+
+			<div class="flex gap-2 mt-3">
+				<a class="waze-link flex-1 text-center py-2 rounded-lg text-sm font-bold bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors">Waze</a>
+				<a class="maps-link flex-1 text-center py-2 rounded-lg text-sm font-bold bg-green-100 text-green-700 hover:bg-green-200 transition-colors">Google Maps</a>
+			</div>
+		</div>
+	</template>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/build/index.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.10.0/proj4.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
